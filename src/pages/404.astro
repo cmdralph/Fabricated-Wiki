@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import { href } from '../lib/nav';
+import spool from '../assets/hero-spool.png';
+---
+<Base title="Page not found">
+  <main class="nf">
+    <img class="pixelated" src={spool.src} width="120" height="120" alt="" />
+    <p class="eyebrow">404 · Loose thread</p>
+    <h1>This page doesn’t exist.</h1>
+    <p>It may have moved when the docs changed. Try search, or start from the guide.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href={href('guide/getting-started')}>Getting started</a>
+      <button class="btn" data-search-open>Search the docs</button>
+    </div>
+  </main>
+</Base>
+<style>
+  .nf { max-width: 560px; margin: 0 auto; padding: 120px 24px 140px; text-align: center; }
+  .nf img { margin: 0 auto 28px; display: block; }
+  .nf h1 { margin: 16px 0 8px; font: 700 40px/1.1 var(--pixel); }
+  .nf p:not(.eyebrow) { color: var(--text-2); }
+  .actions { display: flex; justify-content: center; gap: 14px; margin-top: 28px; }
+</style>

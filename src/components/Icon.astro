@@ -1,0 +1,20 @@
+---
+// Small square-cornered line icons, 24px grid.
+interface Props { name: string; class?: string }
+const { name, class: cls } = Astro.props;
+const paths: Record<string, string> = {
+  search: '<path d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Z"/><path d="m15.5 15.5 4.5 4.5" stroke-linecap="square"/>',
+  github: '<path d="M12 3a9 9 0 0 0-2.85 17.54c.45.08.62-.2.62-.44v-1.53c-2.5.54-3.03-1.2-3.03-1.2-.41-1.04-1-1.32-1-1.32-.82-.56.06-.55.06-.55.9.06 1.38.93 1.38.93.8 1.38 2.1.98 2.62.75.08-.58.31-.98.57-1.2-2-.23-4.1-1-4.1-4.44 0-.98.35-1.78.93-2.41-.1-.23-.4-1.15.08-2.38 0 0 .76-.24 2.48.92a8.6 8.6 0 0 1 4.5 0c1.72-1.16 2.48-.92 2.48-.92.49 1.23.18 2.15.09 2.38.58.63.92 1.43.92 2.41 0 3.45-2.1 4.2-4.1 4.43.32.28.61.83.61 1.67v2.47c0 .24.16.53.62.44A9 9 0 0 0 12 3Z" fill="currentColor" stroke="none"/>',
+  sun: '<path d="M12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Z"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8" stroke-linecap="square"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" stroke-linejoin="miter"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="square"/>',
+  arrowRight: '<path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="square" stroke-linejoin="miter"/>',
+  arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6" stroke-linecap="square" stroke-linejoin="miter"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16v4Z" stroke-linejoin="miter"/><path d="m13 7 4 4"/>',
+  file: '<path d="M6 3h8l4 4v14H6V3Z" stroke-linejoin="miter"/><path d="M14 3v4h4"/>',
+  external: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" stroke-linecap="square" stroke-linejoin="miter"/>',
+  chevron: '<path d="m9 5 7 7-7 7" stroke-linecap="square" stroke-linejoin="miter"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6" stroke-linecap="square" stroke-linejoin="miter"/>',
+};
+---
+<svg class={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" set:html={paths[name]} />

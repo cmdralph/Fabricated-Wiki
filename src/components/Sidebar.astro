@@ -1,0 +1,23 @@
+---
+import Icon from './Icon.astro';
+import { navigation, href } from '../lib/nav';
+const { current } = Astro.props as { current: string };
+const { groups } = await navigation();
+---
+<aside class="sidebar" aria-label="Docs">
+  {groups.map((g) => g.key === 'releases' ? (
+    <details class="side-group" open={current.startsWith('releases/')}>
+      <summary class="side-title">{g.label}<Icon name="chevron" /></summary>
+      <ul class="side-list">
+        {g.pages.map((p) => <li><a href={href(p.id)} aria-current={p.id === current ? 'page' : undefined}>{p.data.title}</a></li>)}
+      </ul>
+    </details>
+  ) : (
+    <nav class="side-group">
+      <p class="side-title">{g.label}</p>
+      <ul class="side-list">
+        {g.pages.map((p) => <li><a href={href(p.id)} aria-current={p.id === current ? 'page' : undefined}>{p.data.title}</a></li>)}
+      </ul>
+    </nav>
+  ))}
+</aside>

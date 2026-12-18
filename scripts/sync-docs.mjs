@@ -21,19 +21,19 @@ if (!fs.existsSync(path.join(SRC, 'docs/COMPATIBILITY.md'))) {
 
 // Source file (relative to the main repo's root) -> page.
 const PAGES = {
-  'docs/COMPATIBILITY.md': { slug: 'reference/compatibility', title: 'Compatibility', toc: 2,
+  'docs/COMPATIBILITY.md': { slug: 'reference/compatibility', title: 'Compatibility', section: 'reference', order: 1, toc: 2,
     description: 'The support matrix for every loader and Minecraft version, and what works per Fabric API module.' },
-  'docs/API.md': { slug: 'reference/api', title: 'Developer API',
+  'docs/API.md': { slug: 'reference/api', title: 'Developer API', section: 'reference', order: 2,
     description: "Fabricated's public API for NeoForge and Fabric mods." },
-  'docs/CHANGELOG.md': { slug: 'reference/changelog', title: 'Changelog', toc: 2,
+  'docs/CHANGELOG.md': { slug: 'reference/changelog', title: 'Changelog', section: 'reference', order: 3, toc: 2,
     description: 'What changed, newest first, and how it was verified.' },
-  'docs/ARCHITECTURE.md': { slug: 'internals/architecture', title: 'Architecture', order: 1 },
-  'docs/MIXINS.md': { slug: 'internals/mixins', title: 'Mixin inventory', order: 2, toc: 2 },
-  'docs/RESEARCH.md': { slug: 'internals/research', title: 'Research', order: 3 },
-  'docs/FINDINGS.md': { slug: 'internals/findings', title: 'Fixed findings', order: 4, toc: 2 },
-  'docs/roadmap.md': { slug: 'internals/roadmap', title: 'Roadmap', order: 5 },
-  'docs/PORTING.md': { slug: 'internals/porting', title: 'Porting to Forge', order: 6 },
-  'CONTRIBUTING.md': { slug: 'internals/contributing', title: 'Contributing', order: 7 },
+  'docs/ARCHITECTURE.md': { slug: 'internals/architecture', section: 'internals', title: 'Architecture', order: 1 },
+  'docs/MIXINS.md': { slug: 'internals/mixins', section: 'internals', title: 'Mixin inventory', order: 2, toc: 2 },
+  'docs/RESEARCH.md': { slug: 'internals/research', section: 'internals', title: 'Research', order: 3 },
+  'docs/FINDINGS.md': { slug: 'internals/findings', section: 'internals', title: 'Fixed findings', order: 4, toc: 2 },
+  'docs/roadmap.md': { slug: 'internals/roadmap', section: 'internals', title: 'Roadmap', order: 5 },
+  'docs/PORTING.md': { slug: 'internals/porting', section: 'internals', title: 'Porting to Forge', order: 6 },
+  'CONTRIBUTING.md': { slug: 'internals/contributing', section: 'internals', title: 'Contributing', order: 7 },
 };
 
 // Release notes, newest first in the sidebar.
@@ -46,16 +46,16 @@ const releases = fs.readdirSync(path.join(SRC, 'docs/releases')).filter((f) => f
   .map((f) => f.slice(0, -3))
   .sort((a, b) => { const x = versionKey(a), y = versionKey(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i]; return 0; });
 releases.forEach((v, i) => {
-  PAGES[`docs/releases/${v}.md`] = { slug: `releases/${v.replaceAll('.', '-')}`, title: v, order: i, description: `Release notes for Fabricated ${v}.` };
+  PAGES[`docs/releases/${v}.md`] = { slug: `releases/${v.replaceAll('.', '-')}`, title: v, section: 'releases', order: i, description: `Release notes for Fabricated ${v}.` };
 });
 
 // The README's player-facing sections, split into guide pages by their level-2 headings.
 const README_PAGES = [
-  { slug: 'guide/getting-started', title: 'Getting started', sections: ['Platforms', 'Installing'],
+  { slug: 'guide/getting-started', title: 'Getting started', section: 'guide', order: 1, sections: ['Platforms', 'Installing'],
     description: 'Which loaders and Minecraft versions Fabricated supports, and how to install it.' },
-  { slug: 'guide/what-works', title: 'What works', sections: ['What works today', 'Limitations'],
+  { slug: 'guide/what-works', title: 'What works', section: 'guide', order: 2, sections: ['What works today', 'Limitations'],
     description: 'What works today, the Fabric API, other mods, and the limits to know about.' },
-  { slug: 'guide/troubleshooting', title: 'Troubleshooting', sections: ['Troubleshooting'], dropTitle: true,
+  { slug: 'guide/troubleshooting', title: 'Troubleshooting', section: 'guide', order: 3, sections: ['Troubleshooting'], dropTitle: true,
     description: "Fabricated's report, in-game commands, common messages and the configuration file." },
 ];
 
@@ -115,15 +115,17 @@ function outsideCode(md, f) {
     : chunk.split(/(`[^`\n]+`)/).map((c, j) => (j % 2 ? c : f(c))).join(''))).join('');
 }
 
-const ALERT = { NOTE: 'note', TIP: 'tip', IMPORTANT: 'note[Important]', WARNING: 'caution', CAUTION: 'danger' };
+const ALERT = { NOTE: ['note', 'Note'], TIP: ['tip', 'Tip'], IMPORTANT: ['important', 'Important'], WARNING: ['warning', 'Warning'], CAUTION: ['caution', 'Caution'] };
 
 function convert(md, fromFile) {
   md = outsideCode(md, (t) => t
     .replace(/\]\(([^)\s]+)\)/g, (_, u) => `](${rewrite(u, fromFile)})`)
     .replace(/\b(href|src)="([^"]+)"/g, (_, a, u) => `${a}="${rewrite(u, fromFile)}"`));
-  // GitHub alerts -> Starlight asides.
-  md = md.replace(/^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\n((?:>.*\n?)*)/gm,
-    (_, kind, body) => `:::${ALERT[kind]}\n${body.replace(/^> ?/gm, '').trimEnd()}\n:::\n`);
+  // GitHub alerts -> callouts.
+  md = md.replace(/^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\n((?:>.*\n?)*)/gm, (_, kind, body) => {
+    const [cls, label] = ALERT[kind];
+    return `<div class="callout callout-${cls}">\n<p class="callout-title">${label}</p>\n\n${body.replace(/^> ?/gm, '').trimEnd()}\n\n</div>\n`;
+  });
   return md;
 }
 
@@ -132,13 +134,8 @@ function write(slug, front, body) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const fm = ['---', `title: ${yaml(front.title)}`];
   if (front.description) fm.push(`description: ${yaml(front.description)}`);
-  fm.push(`editUrl: ${yaml(front.editUrl)}`);
-  if (front.order !== undefined || front.label) {
-    fm.push('sidebar:');
-    if (front.order !== undefined) fm.push(`  order: ${front.order}`);
-    if (front.label) fm.push(`  label: ${yaml(front.label)}`);
-  }
-  if (front.toc) fm.push(`tableOfContents:\n  maxHeadingLevel: ${front.toc}`);
+  fm.push(`section: ${front.section}`, `order: ${front.order ?? 0}`, `source: ${yaml(front.source)}`, `editUrl: ${yaml(front.editUrl)}`);
+  if (front.toc) fm.push(`toc: ${front.toc}`);
   fm.push('---', '');
   fs.writeFileSync(file, fm.join('\n') + body.trim() + '\n');
 }
@@ -149,7 +146,7 @@ for (const dir of ['guide', 'reference', 'internals', 'releases']) fs.rmSync(pat
 for (const [src, page] of Object.entries(PAGES)) {
   let md = fs.readFileSync(path.join(SRC, src), 'utf8');
   md = md.replace(/^# .*\n+/, '');
-  write(page.slug, { ...page, editUrl: EDIT + src }, convert(md, src));
+  write(page.slug, { ...page, source: src, editUrl: EDIT + src }, convert(md, src));
 }
 
 // README sections -> guide pages.
@@ -162,7 +159,21 @@ for (const page of README_PAGES) {
     body += (page.dropTitle ? '' : `## ${name}\n`) + s + '\n';
   }
   body = body.replace(/\n{3,}/g, '\n\n');
-  write(page.slug, { ...page, editUrl: `${EDIT}README.md` }, convert(body, 'README.md'));
+  write(page.slug, { ...page, source: 'README.md', editUrl: `${EDIT}README.md` }, convert(body, 'README.md'));
+}
+
+// Facts the home page shows: the newest release notes, and each loader's versions from the support matrix.
+{
+  const compat = fs.readFileSync(path.join(SRC, 'docs/COMPATIBILITY.md'), 'utf8');
+  const header = compat.split('\n').find((l) => /^\| \| NeoForge /.test(l));
+  const loaders = {};
+  for (const cell of header.split('|').map((c) => c.trim()).filter(Boolean)) {
+    const m = cell.match(/^(NeoForge|Forge) ([\d.]+)( \(beta\))?$/);
+    if (m) (loaders[m[1]] ??= []).push({ version: m[2], beta: Boolean(m[3]) });
+  }
+  const meta = { latest: releases[0], latestSlug: PAGES[`docs/releases/${releases[0]}.md`].slug, loaders };
+  fs.mkdirSync('src/generated', { recursive: true });
+  fs.writeFileSync('src/generated/meta.json', JSON.stringify(meta, null, 2) + '\n');
 }
 
 console.log(`Synced ${Object.keys(PAGES).length + README_PAGES.length} pages from ${SRC}`);

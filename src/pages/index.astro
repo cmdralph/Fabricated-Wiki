@@ -1,0 +1,314 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { href } from '../lib/nav';
+import { REPO } from '../../site.config.mjs';
+import meta from '../generated/meta.json';
+import spool from '../assets/hero-spool.png';
+import bolt from '../assets/icon-bolt.png';
+import shield from '../assets/icon-shield.png';
+import lock from '../assets/icon-lock.png';
+
+const all = Object.values(meta.loaders).flat().map((v) => v.version);
+const key = (v: string) => v.split('.').map((n) => n.padStart(3, '0')).join('.');
+const sorted = [...new Set(all)].sort((a, b) => key(a).localeCompare(key(b)));
+const range = `${sorted[0]} – ${sorted.at(-1)}`;
+
+const features = [
+  { icon: bolt, title: 'Lightweight', text: 'No dependencies beyond what NeoForge already ships. Translated jars are cached, so later launches re-check file hashes instead of translating again.' },
+  { icon: shield, title: 'Robust', text: 'Broken Fabric mods are disabled before their code runs, whenever that can be decided, and the report says why, with a suggested fix.' },
+  { icon: lock, title: 'Safe', text: 'Jars are treated as untrusted input. Fabricated never runs mod code while translating, never modifies your jars, never touches the network, and has no telemetry.' },
+];
+const steps = [
+  { title: 'Claim', text: 'Fabric jars in mods/ are claimed before the loader would reject them.' },
+  { title: 'Check', text: 'Each jar is read as untrusted input: zip limits, entry caps, SHA-256.' },
+  { title: 'Plan', text: 'Dependencies resolve, and each Fabric API module is native, pass-through or left out.' },
+  { title: 'Translate', text: 'Remapping, mixin pre-flight and access wideners run once, then cache.' },
+  { title: 'Load', text: 'The loader loads them next to your mods. Anything that can’t work is disabled and explained.' },
+];
+const tiles = [
+  { title: 'Getting started', text: 'Loaders, versions, and installing the right jar.', to: 'guide/getting-started' },
+  { title: 'What works', text: 'Fabric API coverage, popular mods, and the limits.', to: 'guide/what-works' },
+  { title: 'Troubleshooting', text: 'The report, the commands, and common messages.', to: 'guide/troubleshooting' },
+  { title: 'Compatibility', text: 'The full support matrix, filterable by loader.', to: 'reference/compatibility' },
+  { title: 'Developer API', text: 'Detect Fabricated and see the loaded Fabric mods.', to: 'reference/api' },
+  { title: 'Changelog', text: 'Every change, newest first, and how it was verified.', to: 'reference/changelog' },
+];
+---
+<Base title="Fabricated">
+  <main class="home">
+    <!-- Hero -->
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <a class="release-chip" href={href(meta.latestSlug)}>
+          <span class="dot"></span>{meta.latest}<span class="sep"></span>Release notes<Icon name="arrowRight" />
+        </a>
+        <h1>Fabric mods, running on <span>NeoForge &amp; Forge.</span></h1>
+        <p class="lead">A lightweight, offline compatibility layer. Drop your Fabric mods in the <code>mods</code> folder, and they load next to your NeoForge or Forge mods.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href={href('guide/getting-started')}>Get started<Icon name="arrowRight" /></a>
+          <a class="btn" href={href('reference/compatibility')}>Compatibility</a>
+          <a class="btn btn-ghost" href={REPO}><Icon name="github" />GitHub</a>
+        </div>
+        <dl class="facts">
+          <div><dt>Minecraft</dt><dd>{range}</dd></div>
+          <div><dt>Loaders</dt><dd>NeoForge · Forge</dd></div>
+          <div><dt>Network</dt><dd>Offline, no telemetry</dd></div>
+        </dl>
+      </div>
+      <figure class="hero-art" aria-hidden="true">
+        <span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span>
+        <div class="spool">
+          <img class="pixelated" src={spool.src} width="240" height="240" alt="" />
+        </div>
+        <svg class="thread" viewBox="0 0 400 140" preserveAspectRatio="none"><path d="M0 18 H120 V96 H400" /></svg>
+        <figcaption>fig. 01 · the spool</figcaption>
+      </figure>
+    </section>
+
+    <!-- 01 -->
+    <section class="band wrap" data-reveal>
+      <header class="band-head">
+        <p class="eyebrow">01 · The idea</p>
+        <h2>Built lean, on purpose.</h2>
+      </header>
+      <div class="cells cells-3">
+        {features.map((f) => (
+          <article class="cell">
+            <img class="pixelated" src={f.icon.src} width={f.icon.width / 2} height={f.icon.height / 2} alt="" />
+            <h3>{f.title}</h3>
+            <p>{f.text}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section class="band wrap" data-reveal>
+      <header class="band-head">
+        <p class="eyebrow">02 · How it works</p>
+        <h2>From jar to game, in five steps.</h2>
+        <p>Every step before the loader takes over reads the jars as bytes: no mod code runs until the game loads its mods.</p>
+      </header>
+      <ol class="steps">
+        {steps.map((s, i) => (
+          <li style={`--i:${i}`}>
+            <span class="num">{String(i + 1).padStart(2, '0')}</span>
+            <h3>{s.title}</h3>
+            <p>{s.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <!-- 03 -->
+    <section class="band wrap" data-reveal>
+      <header class="band-head">
+        <p class="eyebrow">03 · Platforms</p>
+        <h2>One engine, every loader.</h2>
+      </header>
+      <div class="platforms">
+        {Object.entries(meta.loaders).map(([name, versions]) => (
+          <div class="platform">
+            <div class="platform-name">{name}<small>{name === 'NeoForge' ? 'Primary target' : 'Supported'}</small></div>
+            <ul class="versions">
+              {versions.map((v) => <li class:list={{ beta: v.beta }}>{v.version}{v.beta && <em>beta</em>}</li>)}
+            </ul>
+          </div>
+        ))}
+        <a class="platform-link" href={href('reference/compatibility')}>Full support matrix<Icon name="arrowRight" /></a>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section class="band wrap" data-reveal>
+      <header class="band-head">
+        <p class="eyebrow">04 · Explore</p>
+        <h2>Where to next.</h2>
+      </header>
+      <div class="cells cells-3 tiles">
+        {tiles.map((t) => (
+          <a class="cell tile" href={href(t.to)}>
+            <h3>{t.title}<Icon name="arrowRight" /></h3>
+            <p>{t.text}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .wrap { max-width: 1200px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
+
+  /* Hero */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 64px;
+    align-items: center;
+    padding-top: 96px;
+    padding-bottom: 104px;
+  }
+  .release-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    font: 500 13px var(--mono);
+    color: var(--text-2);
+    text-decoration: none;
+    transition: border-color 140ms, color 140ms;
+    animation: rise 600ms var(--ease) both;
+  }
+  .release-chip:hover { border-color: var(--accent); color: var(--text); }
+  .release-chip .dot { width: 8px; height: 8px; background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 25%, transparent); }
+  .release-chip .sep { width: 1px; height: 14px; background: var(--line-strong); }
+  .release-chip :global(svg) { width: 14px; height: 14px; }
+  .hero h1 {
+    margin: 28px 0 0;
+    font: 700 clamp(40px, 5.4vw, 68px)/1.02 var(--pixel);
+    letter-spacing: 0.005em;
+    animation: rise 600ms 80ms var(--ease) both;
+  }
+  .hero h1 span { color: var(--accent); }
+  .lead { margin: 24px 0 0; max-width: 34rem; font-size: 18px; line-height: 1.65; color: var(--text-2); animation: rise 600ms 160ms var(--ease) both; }
+  .lead code { font: 0.9em var(--mono); padding: 1px 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--code-ink); }
+  .actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px; animation: rise 600ms 240ms var(--ease) both; }
+  .facts { display: flex; flex-wrap: wrap; gap: 0; margin: 48px 0 0; border-top: 1px solid var(--line); animation: rise 600ms 320ms var(--ease) both; }
+  .facts div { padding: 16px 28px 0 0; margin-right: 28px; border-right: 1px solid var(--line); }
+  .facts div:last-child { border-right: 0; }
+  .facts dt { font: 600 11px/1.6 var(--pixel); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); }
+  .facts dd { margin: 4px 0 0; font-weight: 600; font-size: 15px; }
+
+  .hero-art {
+    position: relative;
+    margin: 0;
+    aspect-ratio: 1 / 1;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%),
+      repeating-linear-gradient(0deg, var(--grid-line) 0 1px, transparent 1px 24px),
+      repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 24px),
+      var(--surface);
+    animation: fadein 900ms 150ms var(--ease) both;
+  }
+  .tick { position: absolute; width: 14px; height: 14px; border-color: var(--accent); border-style: solid; border-width: 0; }
+  .tick.tl { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; }
+  .tick.tr { top: -1px; right: -1px; border-top-width: 2px; border-right-width: 2px; }
+  .tick.bl { bottom: -1px; left: -1px; border-bottom-width: 2px; border-left-width: 2px; }
+  .tick.br { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; }
+  .spool { position: relative; z-index: 1; width: 52%; animation: float 5s ease-in-out infinite; }
+  .spool img { display: block; width: 100%; height: auto; filter: drop-shadow(10px 10px 0 color-mix(in srgb, #000 30%, transparent)); }
+  .thread { position: absolute; left: 63%; top: 56%; width: 37%; height: 24%; overflow: visible; }
+  .thread path { fill: none; stroke: var(--accent); stroke-width: 4; stroke-dasharray: 12 8; vector-effect: non-scaling-stroke; animation: stitch 1.2s linear infinite; }
+  .hero-art figcaption { position: absolute; left: 16px; bottom: 12px; font: 500 11px var(--mono); color: var(--text-3); }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes fadein { from { opacity: 0; } }
+  @keyframes float { 50% { transform: translateY(-8px); } }
+  @keyframes stitch { to { stroke-dashoffset: -20; } }
+
+  /* Bands */
+  .band { padding-top: 96px; }
+  .band:last-of-type { padding-bottom: 120px; }
+  .band-head { max-width: 40rem; margin-bottom: 36px; }
+  .band-head h2 { margin: 14px 0 0; font: 600 clamp(26px, 3vw, 34px)/1.2 var(--font); letter-spacing: -0.02em; }
+  .band-head p:not(.eyebrow) { margin: 12px 0 0; color: var(--text-2); }
+
+  /* Cells: a grid of panels sharing their borders */
+  .cells { display: grid; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .cells-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cell {
+    padding: 28px 28px 32px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    transition: background 160ms;
+  }
+  .cell img { display: block; height: 40px; width: auto; transition: transform 200ms var(--ease); }
+  .cell:hover img { transform: translateY(-3px); }
+  .cell h3 { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 8px; font: 600 20px/1.3 var(--pixel); letter-spacing: 0.01em; }
+  .cell p { margin: 0; font-size: 15px; color: var(--text-2); }
+
+  .tile { position: relative; color: inherit; text-decoration: none; }
+  .tile h3 { margin-top: 0; font-family: var(--font); font-size: 17px; letter-spacing: 0; }
+  .tile h3 :global(svg) { width: 18px; height: 18px; color: var(--text-3); transition: transform 200ms var(--ease), color 160ms; }
+  .tile::after { content: ''; position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 280ms var(--ease); }
+  .tile:hover { background: var(--surface-2); }
+  .tile:hover::after { transform: scaleX(1); }
+  .tile:hover h3 :global(svg) { transform: translateX(4px); color: var(--accent); }
+
+  /* Steps */
+  .steps { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; list-style: none; margin: 0; padding: 0; }
+  .steps::before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 21px;
+    right: calc((100% - 96px) / 5 - 21px);
+    height: 2px;
+    background-image: repeating-linear-gradient(90deg, var(--accent-line) 0 10px, transparent 10px 16px);
+  }
+  .steps li { position: relative; }
+  .num {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--accent);
+    background: var(--bg);
+    font: 700 15px var(--pixel);
+    color: var(--accent);
+    box-shadow: 3px 3px 0 var(--accent-line);
+  }
+  .steps li:last-child .num { background: var(--accent); color: var(--accent-ink); box-shadow: 3px 3px 0 var(--accent-deep); }
+  .steps h3 { margin: 20px 0 6px; font: 600 16px var(--font); }
+  .steps p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--text-2); }
+  :global([data-reveal]) .steps li { opacity: 0; transform: translateY(10px); transition: opacity 500ms var(--ease), transform 500ms var(--ease); transition-delay: calc(var(--i) * 90ms + 150ms); }
+  :global([data-reveal].in) .steps li { opacity: 1; transform: none; }
+
+  /* Platforms */
+  .platforms { border: 1px solid var(--line); background: var(--surface); }
+  .platform { display: grid; grid-template-columns: 220px 1fr; align-items: center; gap: 24px; padding: 22px 28px; border-bottom: 1px solid var(--line); }
+  .platform-name { font: 700 20px var(--pixel); }
+  .platform-name small { display: block; margin-top: 2px; font: 500 12px var(--font); color: var(--text-3); }
+  .versions { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .versions li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    font: 500 13px var(--mono);
+    color: var(--text);
+    background: var(--bg);
+  }
+  .versions li.beta { border-style: dashed; border-color: var(--accent-line); }
+  .versions em { font: 600 10px var(--pixel); letter-spacing: 0.1em; text-transform: uppercase; font-style: normal; color: var(--accent); }
+  .platform-link { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px 28px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; }
+  .platform-link :global(svg) { width: 16px; height: 16px; transition: transform 200ms var(--ease); }
+  .platform-link:hover :global(svg) { transform: translateX(4px); }
+
+  @media (max-width: 1000px) {
+    .hero { grid-template-columns: 1fr; gap: 48px; padding-top: 64px; padding-bottom: 72px; }
+    .hero-art { max-width: 440px; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .steps::before { display: none; }
+    .cells-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding-left: 20px; padding-right: 20px; }
+    .cells-3, .steps { grid-template-columns: 1fr; }
+    .platform { grid-template-columns: 1fr; gap: 12px; padding: 20px; }
+    .facts div { padding-right: 16px; margin-right: 16px; }
+    .band { padding-top: 72px; }
+  }
+</style>

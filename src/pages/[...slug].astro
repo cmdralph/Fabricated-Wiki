@@ -1,0 +1,115 @@
+---
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Sidebar from '../components/Sidebar.astro';
+import Icon from '../components/Icon.astro';
+import { navigation, href, SECTIONS } from '../lib/nav';
+import { REPO } from '../../site.config.mjs';
+
+export async function getStaticPaths() {
+  const { flat } = await navigation();
+  return flat.map((doc, i) => ({ params: { slug: doc.id }, props: { doc, prev: flat[i - 1], next: flat[i + 1] } }));
+}
+
+const { doc, prev, next } = Astro.props;
+const { Content, headings } = await render(doc);
+const toc = headings.filter((h) => h.depth >= 2 && h.depth <= doc.data.toc);
+const section = SECTIONS.find((s) => s.key === doc.data.section)!;
+const isMatrix = doc.id === 'reference/compatibility';
+---
+<Base title={doc.data.title} description={doc.data.description} section={doc.data.section === 'releases' ? 'reference' : doc.data.section} menu>
+  <div class:list={['docs', { 'no-toc': toc.length < 2 }]}>
+    <Sidebar current={doc.id} />
+    <main class="doc-main" data-pagefind-body>
+      <article class="doc">
+        <div class="crumbs" data-pagefind-ignore><span>{section.label}</span><span>/</span><span>{doc.data.title}</span></div>
+        <h1 class="doc-title">{doc.data.title}</h1>
+        {doc.data.description && <p class="doc-lead">{doc.data.description}</p>}
+        <div class="doc-meta" data-pagefind-ignore>
+          <a href={`${REPO}/blob/main/${doc.data.source}`}><Icon name="file" /><span class="chip">{doc.data.source}</span></a>
+          <a href={doc.data.editUrl}><Icon name="edit" />Edit on GitHub</a>
+        </div>
+        <div class="prose" data-matrix={isMatrix ? '' : undefined}>
+          <Content />
+        </div>
+        <nav class="pager" aria-label="More pages" data-pagefind-ignore>
+          {prev && <a class="prev" href={href(prev.id)}><small>Previous</small><span>{prev.data.title}</span></a>}
+          {next && <a class="next" href={href(next.id)}><small>Next</small><span>{next.data.title}</span></a>}
+        </nav>
+      </article>
+    </main>
+    {toc.length >= 2 && (
+      <aside class="toc" aria-label="On this page">
+        <p class="toc-title">On this page</p>
+        <div class="toc-list">
+          <span class="toc-marker" aria-hidden="true"></span>
+          <ol>{toc.map((h) => <li class={`depth-${h.depth}`}><a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a></li>)}</ol>
+        </div>
+        <a class="toc-top" href="#top" data-top>↑ Back to top</a>
+      </aside>
+    )}
+  </div>
+</Base>
+
+<script>
+  import { enhanceMatrix } from '../lib/matrix';
+
+  function init() {
+    const prose = document.querySelector<HTMLElement>('.prose');
+    if (!prose) return;
+
+    // Heading anchors.
+    prose.querySelectorAll<HTMLElement>('h2[id], h3[id], h4[id]').forEach((h) => {
+      if (h.querySelector('.anchor')) return;
+      const a = document.createElement('a');
+      a.className = 'anchor';
+      a.href = `#${h.id}`;
+      a.textContent = '#';
+      a.setAttribute('aria-label', `Link to ${h.textContent}`);
+      h.append(a);
+    });
+
+    // Copy buttons on code blocks.
+    prose.querySelectorAll('pre').forEach((pre) => {
+      if (pre.querySelector('.copy-btn')) return;
+      const b = document.createElement('button');
+      b.className = 'copy-btn';
+      b.type = 'button';
+      b.textContent = 'Copy';
+      b.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(pre.querySelector('code')?.innerText ?? pre.innerText);
+        b.textContent = 'Copied';
+        b.classList.add('copied');
+        setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('copied'); }, 1600);
+      });
+      pre.append(b);
+    });
+
+    // Table of contents: follow the reader.
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a[data-toc]')];
+    const marker = document.querySelector<HTMLElement>('.toc-marker');
+    if (links.length && marker) {
+      const targets = links.map((l) => document.getElementById(l.dataset.toc!)).filter(Boolean) as HTMLElement[];
+      const setActive = (id: string) => {
+        links.forEach((l) => l.classList.toggle('active', l.dataset.toc === id));
+        const a = links.find((l) => l.dataset.toc === id);
+        if (a) { marker.style.top = `${a.offsetTop}px`; marker.style.height = `${a.offsetHeight}px`; a.scrollIntoView({ block: 'nearest' }); }
+      };
+      const onScroll = () => {
+        let id = targets[0]?.id;
+        for (const t of targets) { if (t.getBoundingClientRect().top < 120) id = t.id; else break; }
+        if (id) setActive(id);
+      };
+      let ticking = false;
+      const handler = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { onScroll(); ticking = false; }); } };
+      window.addEventListener('scroll', handler, { passive: true });
+      document.addEventListener('astro:before-swap', () => window.removeEventListener('scroll', handler), { once: true });
+      onScroll();
+    }
+    document.querySelector('[data-top]')?.addEventListener('click', (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+    const matrix = document.querySelector<HTMLElement>('[data-matrix]');
+    if (matrix) enhanceMatrix(matrix);
+  }
+  document.addEventListener('astro:page-load', init);
+</script>

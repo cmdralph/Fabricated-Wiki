@@ -1,0 +1,41 @@
+---
+import Icon from './Icon.astro';
+import wordDark from '../assets/wordmark-dark.png';
+import wordLight from '../assets/wordmark-light.png';
+import { href } from '../lib/nav';
+import { REPO } from '../../site.config.mjs';
+
+interface Props { section?: string; menu?: boolean }
+const { section, menu = false } = Astro.props;
+const links = [
+  { label: 'Guide', to: 'guide/getting-started', match: 'guide' },
+  { label: 'Compatibility', to: 'reference/compatibility', match: 'compatibility' },
+  { label: 'Changelog', to: 'reference/changelog', match: 'changelog' },
+  { label: 'Internals', to: 'internals/architecture', match: 'internals' },
+];
+const path = Astro.url.pathname;
+const current = (m: string) => (m === 'guide' || m === 'internals' ? section === m : path.includes(`/${m}/`));
+---
+<header class="topbar">
+  <div class="topbar-inner">
+    {menu && <button class="icon-btn menu-toggle" data-menu-toggle aria-label="Open the menu"><Icon name="menu" /></button>}
+    <a class="brand" href={href()} aria-label="Fabricated docs home">
+      <img class="on-dark pixelated" src={wordDark.src} width={wordDark.width / 2} height={wordDark.height / 2} alt="Fabricated" />
+      <img class="on-light pixelated" src={wordLight.src} width={wordLight.width / 2} height={wordLight.height / 2} alt="Fabricated" />
+    </a>
+    <nav class="topnav" aria-label="Main">
+      {links.map((l) => <a href={href(l.to)} aria-current={current(l.match) ? 'true' : undefined}>{l.label}</a>)}
+    </nav>
+    <div class="topbar-actions">
+      <button class="search-trigger" data-search-open aria-label="Search the docs">
+        <Icon name="search" /><span class="label">Search docs</span><kbd data-kbd>Ctrl K</kbd>
+      </button>
+      <a class="icon-btn" href={REPO} aria-label="Fabricated on GitHub"><Icon name="github" /></a>
+      <button class="icon-btn" data-theme-toggle aria-label="Switch between light and dark">
+        <Icon name="sun" class="if-dark" /><Icon name="moon" class="if-light" />
+      </button>
+    </div>
+  </div>
+  <div class="seam" aria-hidden="true"></div>
+</header>
+

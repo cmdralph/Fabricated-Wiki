@@ -1,0 +1,86 @@
+---
+import Icon from './Icon.astro';
+---
+<dialog class="search-dialog" data-search aria-label="Search the docs">
+  <div class="search-field">
+    <Icon name="search" />
+    <input type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false" aria-label="Search" />
+    <kbd>Esc</kbd>
+  </div>
+  <ul class="search-results" role="listbox"></ul>
+  <div class="search-foot">
+    <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
+    <span><kbd>Enter</kbd> open</span>
+    <span><kbd>Esc</kbd> close</span>
+  </div>
+</dialog>
+
+<script>
+  import { navigate } from 'astro:transitions/client';
+  import { BASE } from '../../site.config.mjs';
+
+  let ready: Promise<any> | undefined;
+  let selected = 0;
+  const base = `${BASE}/`;
+
+  // Loads Pagefind once, however many keystrokes ask for it.
+  const engine = () => (ready ??= (async () => {
+    const pf = await import(/* @vite-ignore */ `${base}pagefind/pagefind.js`);
+    await pf.options({ baseUrl: base, excerptLength: 22 });
+    return pf;
+  })().catch((e) => { ready = undefined; throw e; }));
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  function setup() {
+    const dialog = document.querySelector<HTMLDialogElement>('[data-search]');
+    if (!dialog || dialog.dataset.ready) return;
+    dialog.dataset.ready = '1';
+    const input = dialog.querySelector('input')!;
+    const list = dialog.querySelector('.search-results')!;
+    const items = () => [...list.querySelectorAll<HTMLAnchorElement>('a')];
+    const mark = () => items().forEach((a, i) => a.classList.toggle('selected', i === selected));
+
+    const open = () => { if (!dialog.open) { dialog.showModal(); input.select(); } };
+    document.querySelectorAll('[data-search-open]').forEach((b) => b.addEventListener('click', open));
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+    input.addEventListener('input', async () => {
+      const q = input.value.trim();
+      if (!q) { list.innerHTML = ''; return; }
+      let pf;
+      try { pf = await engine(); } catch { list.innerHTML = '<li class="search-empty">Search is available on the built site.</li>'; return; }
+      const found = await pf.debouncedSearch(q, {}, 120);
+      if (!found || input.value.trim() !== q) return;
+      const data = await Promise.all(found.results.slice(0, 8).map((r: any) => r.data()));
+      selected = 0;
+      list.innerHTML = data.length
+        ? data.map((d: any) => {
+            const sub = d.sub_results?.find((s: any) => s.url !== d.url);
+            const url = sub ? sub.url : d.url;
+            return `<li><a href="${url}"><div class="r-title">${esc(d.meta.title)}${sub ? ` <span class="r-sub">› ${esc(sub.title)}</span>` : ''}</div><div class="r-excerpt">${(sub ?? d).excerpt}</div></a></li>`;
+          }).join('')
+        : `<li class="search-empty">Nothing found for “${esc(q)}”.</li>`;
+      mark();
+    });
+
+    input.addEventListener('keydown', (e) => {
+      const n = items().length;
+      if (e.key === 'ArrowDown' && n) { e.preventDefault(); selected = (selected + 1) % n; mark(); items()[selected].scrollIntoView({ block: 'nearest' }); }
+      if (e.key === 'ArrowUp' && n) { e.preventDefault(); selected = (selected - 1 + n) % n; mark(); items()[selected].scrollIntoView({ block: 'nearest' }); }
+      if (e.key === 'Enter' && n) { e.preventDefault(); const to = items()[selected].getAttribute('href')!; dialog.close(); navigate(to); }
+    });
+    list.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) dialog.close(); });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const dialog = document.querySelector<HTMLDialogElement>('[data-search]');
+    if (!dialog) return;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as Element).tagName);
+    if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) {
+      e.preventDefault();
+      dialog.open ? dialog.close() : (dialog.showModal(), dialog.querySelector('input')!.select());
+    }
+  });
+  document.addEventListener('astro:page-load', setup);
+</script>
