@@ -38,9 +38,3 @@ npm ci
 node scripts/sync-docs.mjs ../Fabricated   # generates the synced pages (they're git-ignored)
 npm run dev                                # http://localhost:4321/Fabricated-Wiki/
 ```
-
-## Moving to your own domain
-
-Set `SITE` and `BASE` in [`site.config.mjs`](site.config.mjs) (for example `https://fabricated.amethystic.dev` and
-`''`), change the three `/Fabricated-Wiki/` links in [`src/content/docs/index.mdx`](src/content/docs/index.mdx), and
-add the domain in the repo's *Settings → Pages*.
