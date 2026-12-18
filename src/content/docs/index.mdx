@@ -1,0 +1,69 @@
+---
+title: Fabricated
+description: Run Fabric mods on NeoForge and Forge. Install guides, compatibility, troubleshooting and the project docs.
+template: splash
+editUrl: false
+hero:
+  title: Fabric mods, running on <span class="accent">NeoForge &amp; Forge.</span>
+  tagline: A lightweight, offline compatibility layer. Drop your Fabric mods in the <code>mods</code> folder, and they load next to your NeoForge or Forge mods.
+  image:
+    file: ../../assets/hero-spool.png
+    alt: Fabricated's spool
+  actions:
+    - text: Get started
+      link: /Fabricated-Wiki/guide/getting-started/
+      icon: right-arrow
+    - text: Compatibility
+      link: /Fabricated-Wiki/reference/compatibility/
+      variant: secondary
+    - text: GitHub
+      link: https://github.com/cmdralph/Fabricated
+      icon: external
+      variant: minimal
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { BASE } from '../../../site.config.mjs';
+import bolt from '../../assets/icon-bolt.png';
+import shield from '../../assets/icon-shield.png';
+import lock from '../../assets/icon-lock.png';
+
+:::caution[Beta]
+Fabricated is in beta. Many Fabric mods work, some still don't. Back up your worlds, and read
+[What works](/Fabricated-Wiki/guide/what-works/) before relying on it.
+:::
+
+<p class="fab-eyebrow">01 · The idea</p>
+
+## Why Fabricated
+
+<div class="fab-features">
+  <div class="fab-feature">
+    <img src={bolt.src} alt="" />
+    <h3>Lightweight</h3>
+    <p>No dependencies beyond what NeoForge already ships. Translated jars are cached, so later launches re-check file hashes instead of translating again.</p>
+  </div>
+  <div class="fab-feature">
+    <img src={shield.src} alt="" />
+    <h3>Robust</h3>
+    <p>Broken Fabric mods are disabled before their code runs, whenever that can be decided, and the report says why, with a suggested fix.</p>
+  </div>
+  <div class="fab-feature">
+    <img src={lock.src} alt="" />
+    <h3>Safe</h3>
+    <p>Mod jars are treated as untrusted input. Fabricated never runs mod code while translating, never modifies your jars, never touches the network, and has no telemetry.</p>
+  </div>
+</div>
+
+<p class="fab-eyebrow">02 · Find your way</p>
+
+## Where to go next
+
+<CardGrid>
+  <LinkCard title="Getting started" description="Supported loaders and versions, and how to install Fabricated." href={`${BASE}/guide/getting-started/`} />
+  <LinkCard title="What works" description="What works today, the Fabric API, other mods, and the known limits." href={`${BASE}/guide/what-works/`} />
+  <LinkCard title="Troubleshooting" description="The report, in-game commands, common messages and the config file." href={`${BASE}/guide/troubleshooting/`} />
+  <LinkCard title="Compatibility" description="The support matrix for every loader and Minecraft version." href={`${BASE}/reference/compatibility/`} />
+  <LinkCard title="Developer API" description="Detect Fabricated, see the loaded Fabric mods, and give it hints." href={`${BASE}/reference/api/`} />
+  <LinkCard title="Changelog" description="Every change, newest first, and how it was verified." href={`${BASE}/reference/changelog/`} />
+</CardGrid>
