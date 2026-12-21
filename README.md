@@ -10,7 +10,7 @@
   <a href="https://github.com/cmdralph/Fabricated/issues/new?template=bug_report.yml"><b>Report a bug</b></a>
 </p>
 
-This repo builds the [docs site](https://cmdralph.github.io/Fabricated-Wiki/) with [Astro](https://astro.build) and
+This repo builds Fabricate's [docs site](https://cmdralph.github.io/Fabricated-Wiki/) with [Astro](https://astro.build) and
 [Pagefind](https://pagefind.app) search: the design, the layout, the home page and the build. The content stays in
 [Fabricated](https://github.com/cmdralph/Fabricated) and is pulled in on every build, so it never drifts:
 
