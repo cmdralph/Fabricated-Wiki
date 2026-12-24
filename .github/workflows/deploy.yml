@@ -1,11 +1,11 @@
 name: Deploy
 
-# Builds the site from the main repo's docs and README, and publishes it on GitHub Pages.
+# Builds the site from Fabricated's docs and READMEs and Fabricated-FML's README, and publishes it on GitHub Pages.
 on:
   push:
     branches: [main]
   schedule:
-    - cron: '23 5 * * *'   # once a day, to pick up docs changes on Fabricated's main
+    - cron: '23 5 * * *'   # once a day, to pick up docs changes in both projects
   workflow_dispatch:       # Actions > Deploy > Run workflow, to publish a docs change right away
 
 permissions:
@@ -32,12 +32,35 @@ jobs:
             README.md
             CONTRIBUTING.md
           sparse-checkout-cone-mode: false
+      - name: Check out Fabricated-FML's README
+        uses: actions/checkout@v4
+        with:
+          repository: cmdralph/Fabricated-FML
+          path: fabricated-fml
+          sparse-checkout: README.md
+          sparse-checkout-cone-mode: false
+      - name: Check out the forge branch's README
+        uses: actions/checkout@v4
+        with:
+          repository: cmdralph/Fabricated
+          ref: forge
+          path: fabricated-forge
+          sparse-checkout: README.md
+          sparse-checkout-cone-mode: false
+      - name: Check out the forge-legacy branch's README
+        uses: actions/checkout@v4
+        with:
+          repository: cmdralph/Fabricated
+          ref: forge-legacy
+          path: fabricated-forge-legacy
+          sparse-checkout: README.md
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node scripts/sync-docs.mjs fabricated
+      - run: node scripts/sync-docs.mjs
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

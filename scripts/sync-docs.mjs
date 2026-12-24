@@ -1,21 +1,29 @@
-// Copies Fabricated's docs and the player-facing parts of its README into the site.
+// Copies Fabricated's docs, the player-facing parts of its READMEs and Fabricated-FML's README into the site.
 //
-// The main repo stays the source of truth: these pages are generated on every build and are not
-// committed here. Usage: node scripts/sync-docs.mjs [path to a checkout of cmdralph/Fabricated]
-// (default: ./fabricated, where the deploy workflow checks it out).
+// The project repos stay the source of truth: these pages are generated on every build and are not
+// committed here. Usage:
+//   node scripts/sync-docs.mjs [fabricated] [fabricated-fml] [fabricated-forge] [fabricated-forge-legacy]
+// Each argument is a checkout: Fabricated's main, Fabricated-FML's main, and Fabricated's forge and
+// forge-legacy branches. The defaults are the folders the deploy workflow checks them out to.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import GithubSlugger from 'github-slugger';
-import { BASE, REPO } from '../site.config.mjs';
+import { BASE, REPO, FML_REPO } from '../site.config.mjs';
 
-const SRC = path.resolve(process.argv[2] ?? 'fabricated');
+const [SRC, FML_SRC, FORGE_SRC, LEGACY_SRC] = ['fabricated', 'fabricated-fml', 'fabricated-forge', 'fabricated-forge-legacy']
+  .map((dir, i) => path.resolve(process.argv[i + 2] ?? dir));
 const OUT = path.resolve('src/content/docs');
 const BLOB = `${REPO}/blob/main/`;
 const EDIT = `${REPO}/edit/main/`;
 
 if (!fs.existsSync(path.join(SRC, 'docs/COMPATIBILITY.md'))) {
   console.error(`No Fabricated checkout at ${SRC} (expected docs/COMPATIBILITY.md).`);
+  process.exit(1);
+}
+for (const [dir, what] of [[FML_SRC, 'Fabricated-FML'], [FORGE_SRC, "Fabricated's forge branch"], [LEGACY_SRC, "Fabricated's forge-legacy branch"]]) {
+  if (fs.existsSync(path.join(dir, 'README.md'))) continue;
+  console.error(`No checkout of ${what} at ${dir} (expected README.md).`);
   process.exit(1);
 }
 
@@ -59,19 +67,21 @@ const README_PAGES = [
     description: "Fabricated's report, in-game commands, common messages and the configuration file." },
 ];
 
+const FML_SLUG = 'fabricated-fml/overview';
+
 const url = (slug, hash = '') => `${BASE}/${slug}/${hash ? '#' + hash : ''}`;
 const yaml = (s) => JSON.stringify(s);
 
 // ---------------------------------------------------------------- README
 const readme = fs.readFileSync(path.join(SRC, 'README.md'), 'utf8');
-const sections = new Map(); // h2 title -> body (without the heading line)
-{
-  const parts = readme.split(/^## /m);
-  for (const part of parts.slice(1)) {
-    const nl = part.indexOf('\n');
-    sections.set(part.slice(0, nl).trim(), part.slice(nl + 1));
-  }
-}
+// h2 title -> body (without the heading line)
+const splitSections = (md) => new Map(md.split(/^## /m).slice(1).map((part) => {
+  const nl = part.indexOf('\n');
+  return [part.slice(0, nl).trim(), part.slice(nl + 1)];
+}));
+const sections = splitSections(readme);
+// The release warning above the README's first section, while there is one.
+const releaseWarning = readme.split(/^## /m)[0].match(/^> \[!WARNING\]\n(?:>.*\n?)+/m)?.[0] ?? '';
 // Every heading of the README -> the guide page it lands on (for #anchors in the README and docs).
 const readmeAnchors = new Map();
 for (const page of README_PAGES) {
@@ -99,6 +109,7 @@ function rewrite(target, fromFile) {
     return target; // an anchor on the same page
   }
   const resolved = (p.startsWith('/') ? p.slice(1) : path.posix.normalize(path.posix.join(path.posix.dirname(fromFile), p))).replace(/\/$/, '');
+  if (resolved === FML_SLUG) return url(FML_SLUG, hash);
   if (PAGES[resolved]) return url(PAGES[resolved].slug, hash);
   if (resolved === 'README.md') {
     const hit = readmeAnchors.get(hash);
@@ -129,24 +140,72 @@ function convert(md, fromFile) {
   return md;
 }
 
+// ---------------------------------------------------------------- support matrix
+// Each loader's versions, with the oldest loader build its jar accepts.
+const loaders = {};
+{
+  const cells = (line) => line.split('|').slice(1, -1).map((c) => c.trim());
+  const lines = fs.readFileSync(path.join(SRC, 'docs/COMPATIBILITY.md'), 'utf8').split('\n');
+  const header = cells(lines.find((l) => /^\| \| NeoForge /.test(l)));
+  const required = cells(lines.find((l) => l.startsWith('| Loader versions the jar requires')) ?? '');
+  header.forEach((cell, i) => {
+    const m = cell.match(/^(NeoForge|Forge) ([\d.]+)( \(beta\))?$/);
+    if (!m) return;
+    const min = required[i]?.match(/^`\[([^,]+),/)?.[1];
+    if (!min) throw new Error(`COMPATIBILITY.md doesn't say which ${m[1]} build Minecraft ${m[2]} needs`);
+    (loaders[m[1]] ??= []).push({ version: m[2], beta: Boolean(m[3]), min });
+  });
+}
+
+// ---------------------------------------------------------------- Getting started
+function installSection(dir, branch) {
+  const body = splitSections(fs.readFileSync(path.join(dir, 'README.md'), 'utf8')).get('Installing');
+  if (!body) throw new Error(`The ${branch} branch's README has no "## Installing" section`);
+  return body.trim();
+}
+const twinNote = `> [!NOTE]
+> Fabricated runs **Fabric mods on NeoForge and Forge**. For the other way round, Forge and NeoForge mods on Fabric,
+> see its twin project, [Fabricated-FML](${FML_SLUG}).
+
+`;
+const gettingStartedOutro = `
+## Installing on Forge
+
+### Minecraft 1.21.1 and later
+
+${installSection(FORGE_SRC, 'forge')}
+
+### Minecraft 1.19.2 and 1.20.1
+
+${installSection(LEGACY_SRC, 'forge-legacy')}
+
+## Loader versions
+
+The oldest loader build each jar accepts.
+
+| Loader | Minecraft | Needs |
+|:--|:--|:--|
+${Object.entries(loaders).flatMap(([name, versions]) => versions.map((v) => `| ${name} | ${v.version} | ${v.min} or later |`)).join('\n')}
+`;
+
 function write(slug, front, body) {
   const file = path.join(OUT, `${slug}.md`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const fm = ['---', `title: ${yaml(front.title)}`];
   if (front.description) fm.push(`description: ${yaml(front.description)}`);
-  fm.push(`section: ${front.section}`, `order: ${front.order ?? 0}`, `source: ${yaml(front.source)}`, `editUrl: ${yaml(front.editUrl)}`);
+  fm.push(`section: ${front.section}`, `order: ${front.order ?? 0}`, `source: ${yaml(front.source)}`, `sourceUrl: ${yaml(front.sourceUrl)}`, `editUrl: ${yaml(front.editUrl)}`);
   if (front.toc) fm.push(`toc: ${front.toc}`);
   fm.push('---', '');
   fs.writeFileSync(file, fm.join('\n') + body.trim() + '\n');
 }
 
-for (const dir of ['guide', 'reference', 'internals', 'releases']) fs.rmSync(path.join(OUT, dir), { recursive: true, force: true });
+for (const dir of ['guide', 'reference', 'internals', 'releases', 'fabricated-fml']) fs.rmSync(path.join(OUT, dir), { recursive: true, force: true });
 
 // Docs: the first H1 becomes the page title.
 for (const [src, page] of Object.entries(PAGES)) {
   let md = fs.readFileSync(path.join(SRC, src), 'utf8');
   md = md.replace(/^# .*\n+/, '');
-  write(page.slug, { ...page, source: src, editUrl: EDIT + src }, convert(md, src));
+  write(page.slug, { ...page, source: src, sourceUrl: BLOB + src, editUrl: EDIT + src }, convert(md, src));
 }
 
 // README sections -> guide pages.
@@ -158,22 +217,27 @@ for (const page of README_PAGES) {
     if (page.dropTitle) s = s.replace(/^### /gm, '## ').replace(/^#### /gm, '### ');
     body += (page.dropTitle ? '' : `## ${name}\n`) + s + '\n';
   }
+  if (page.slug === 'guide/getting-started') body = `${releaseWarning}\n${twinNote}` + body + gettingStartedOutro;
   body = body.replace(/\n{3,}/g, '\n\n');
-  write(page.slug, { ...page, source: 'README.md', editUrl: `${EDIT}README.md` }, convert(body, 'README.md'));
+  write(page.slug, { ...page, source: 'README.md', sourceUrl: `${BLOB}README.md`, editUrl: `${EDIT}README.md` }, convert(body, 'README.md'));
 }
 
-// Facts the home page shows: the newest release notes, and each loader's versions from the support matrix.
+// Fabricated-FML: its README is the page, so the site says what the project says.
+const fmlReadme = fs.readFileSync(path.join(FML_SRC, 'README.md'), 'utf8').replace(/^# .*\n+/, '');
 {
-  const compat = fs.readFileSync(path.join(SRC, 'docs/COMPATIBILITY.md'), 'utf8');
-  const header = compat.split('\n').find((l) => /^\| \| NeoForge /.test(l));
-  const loaders = {};
-  for (const cell of header.split('|').map((c) => c.trim()).filter(Boolean)) {
-    const m = cell.match(/^(NeoForge|Forge) ([\d.]+)( \(beta\))?$/);
-    if (m) (loaders[m[1]] ??= []).push({ version: m[2], beta: Boolean(m[3]) });
-  }
-  const meta = { latest: releases[0], latestSlug: PAGES[`docs/releases/${releases[0]}.md`].slug, loaders };
+  const body = outsideCode(fmlReadme, (t) => t.replace(/\]\((?!https?:|mailto:|#)([^)\s]+)\)/g, (_, u) => `](${FML_REPO}/blob/main/${u.replace(/^\.?\//, '')})`))
+    .replace(/^### /gm, '## ');
+  write(FML_SLUG, { title: 'Fabricated-FML', section: 'fabricated-fml', order: 1,
+    description: "Fabricated's twin project: Forge and NeoForge mods on Fabric.",
+    source: 'README.md', sourceUrl: `${FML_REPO}/blob/main/README.md`, editUrl: `${FML_REPO}/edit/main/README.md` }, body);
+}
+
+// Facts the home page shows: the newest release notes, each loader's versions, and Fabricated-FML's status.
+{
+  const status = fmlReadme.match(/^#{2,3} .*Status\s*\n+([^\n]+)/m)?.[1].replace(/\*\*/g, '') ?? '';
+  const meta = { latest: releases[0], latestSlug: PAGES[`docs/releases/${releases[0]}.md`].slug, loaders, fml: { slug: FML_SLUG, status } };
   fs.mkdirSync('src/generated', { recursive: true });
   fs.writeFileSync('src/generated/meta.json', JSON.stringify(meta, null, 2) + '\n');
 }
 
-console.log(`Synced ${Object.keys(PAGES).length + README_PAGES.length} pages from ${SRC}`);
+console.log(`Synced ${Object.keys(PAGES).length + README_PAGES.length + 1} pages from ${SRC} and ${FML_SRC}`);
