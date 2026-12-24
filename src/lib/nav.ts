@@ -8,6 +8,7 @@ export const SECTIONS = [
   { key: 'reference', label: 'Reference' },
   { key: 'releases', label: 'Release notes' },
   { key: 'internals', label: 'Internals' },
+  { key: 'fabricated-fml', label: 'Twin project' },
 ] as const;
 
 export const href = (path = '') => `${BASE}/${path ? path.replace(/^\/|\/$/g, '') + '/' : ''}`;

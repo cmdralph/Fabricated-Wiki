@@ -4,7 +4,6 @@ import Base from '../layouts/Base.astro';
 import Sidebar from '../components/Sidebar.astro';
 import Icon from '../components/Icon.astro';
 import { navigation, href, SECTIONS } from '../lib/nav';
-import { REPO } from '../../site.config.mjs';
 
 export async function getStaticPaths() {
   const { flat } = await navigation();
@@ -26,7 +25,7 @@ const isMatrix = doc.id === 'reference/compatibility';
         <h1 class="doc-title">{doc.data.title}</h1>
         {doc.data.description && <p class="doc-lead">{doc.data.description}</p>}
         <div class="doc-meta" data-pagefind-ignore>
-          <a href={`${REPO}/blob/main/${doc.data.source}`}><Icon name="file" /><span class="chip">{doc.data.source}</span></a>
+          <a href={doc.data.sourceUrl}><Icon name="file" /><span class="chip">{doc.data.source}</span></a>
           <a href={doc.data.editUrl}><Icon name="edit" />Edit on GitHub</a>
         </div>
         <div class="prose" data-matrix={isMatrix ? '' : undefined}>

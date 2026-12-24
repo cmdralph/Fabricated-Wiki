@@ -2,11 +2,11 @@
 import wordDark from '../assets/wordmark-dark.png';
 import wordLight from '../assets/wordmark-light.png';
 import { href } from '../lib/nav';
-import { REPO, WIKI_REPO } from '../../site.config.mjs';
+import { REPO, FML_REPO, WIKI_REPO } from '../../site.config.mjs';
 const cols = [
   { title: 'Guide', links: [['Getting started', href('guide/getting-started')], ['What works', href('guide/what-works')], ['Troubleshooting', href('guide/troubleshooting')]] },
   { title: 'Reference', links: [['Compatibility', href('reference/compatibility')], ['Developer API', href('reference/api')], ['Changelog', href('reference/changelog')]] },
-  { title: 'Project', links: [['GitHub', REPO], ['CurseForge', 'https://www.curseforge.com/minecraft/mc-mods/fabricated-neoforge'], ['Report a bug', `${REPO}/issues/new?template=bug_report.yml`]] },
+  { title: 'Project', links: [['Fabricated on GitHub', REPO], ['Fabricated-FML on GitHub', FML_REPO], ['CurseForge', 'https://www.curseforge.com/minecraft/mc-mods/fabricated-neoforge'], ['Report a bug', `${REPO}/issues/new?template=bug_report.yml`]] },
 ];
 ---
 <footer class="site-footer">
@@ -25,7 +25,7 @@ const cols = [
   </div>
   <div class="footer-base">
     <span>Licensed under <a href={`${REPO}/blob/main/LICENSE`}>GPL-3.0</a>. Not affiliated with FabricMC, NeoForged or MinecraftForge.</span>
-    <span>Docs synced from <a href={REPO}>cmdralph/Fabricated</a> · Site source <a href={WIKI_REPO}>Fabricated-Wiki</a></span>
+    <span>Docs synced from <a href={REPO}>Fabricated</a> and <a href={FML_REPO}>Fabricated-FML</a> · Site source <a href={WIKI_REPO}>Fabricated-Wiki</a></span>
   </div>
 </footer>
 

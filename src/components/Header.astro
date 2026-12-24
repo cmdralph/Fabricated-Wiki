@@ -12,6 +12,7 @@ const links = [
   { label: 'Compatibility', to: 'reference/compatibility', match: 'compatibility' },
   { label: 'Changelog', to: 'reference/changelog', match: 'changelog' },
   { label: 'Internals', to: 'internals/architecture', match: 'internals' },
+  { label: 'Fabricated-FML', to: 'fabricated-fml/overview', match: 'fabricated-fml' },
 ];
 const path = Astro.url.pathname;
 const current = (m: string) => (m === 'guide' || m === 'internals' ? section === m : path.includes(`/${m}/`));

@@ -173,6 +173,7 @@ kbd {
   font-size: 14px;
   font-weight: 500;
   color: var(--text-2);
+  white-space: nowrap;
   text-decoration: none;
   transition: color 140ms;
 }
@@ -601,11 +602,11 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; }
   .docs { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
   .toc { display: none; }
   .doc-main { padding: 40px 48px 80px; }
+  .search-trigger { width: auto; }
+  .search-trigger .label, .search-trigger kbd { display: none; }
 }
 @media (max-width: 960px) {
   .topnav { display: none; }
-  .search-trigger { width: auto; }
-  .search-trigger .label, .search-trigger kbd { display: none; }
   .menu-toggle { display: inline-grid; }
   .docs, .docs.no-toc { grid-template-columns: minmax(0, 1fr); }
   .sidebar {
